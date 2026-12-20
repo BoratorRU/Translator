@@ -1,10 +1,11 @@
 #include <iostream>
 #include <string>
-#include <clocale>
+#include <locale.h>
+#include <windows.h>
 #include "translator.h"
 
 int main() {
-    setlocale(LC_ALL, "Russian");
+    SetConsoleOutputCP(CP_UTF8);
 
     std::cout << "=== Транслятор арифметических выражений ===\n";
 
