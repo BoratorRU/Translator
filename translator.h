@@ -29,10 +29,17 @@ inline void calculateTop(std::stack<double>& nums, std::stack<char>& ops) {
     }
 }
 
+enum class State {
+    WAIT_NUMBER, // ожидаем число или открывающую скобку
+	WAIT_OPERATOR // ожидаем оператор или закрывающую скобку
+};
+
 //функция подсчета
 inline double evaluate(const std::string& expr) {
     std::stack<double> nums; //стек чисел
     std::stack<char> ops;    //стек операций и скобок
+
+    State state = State::WAIT_NUMBER;
 
     for (size_t i = 0; i < expr.length(); ++i) {
         char ch = expr[i];
@@ -41,6 +48,10 @@ inline double evaluate(const std::string& expr) {
 
         //Если цифра или точка, тогда считываем число целиком
         if (std::isdigit(ch) || ch == '.') {
+
+            if (state != State::WAIT_NUMBER)
+                throw std::invalid_argument("Ожидался оператор");
+
             std::string numStr;
             int dots = 0;
             while (i < expr.length() && (std::isdigit(expr[i]) || expr[i] == '.')) {
@@ -52,13 +63,20 @@ inline double evaluate(const std::string& expr) {
             }
             nums.push(std::stod(numStr));
 			--i; //уменьшаем индекс, так как внешний цикл увеличит его
+            state = State::WAIT_OPERATOR;
         }
         //Открывающая скобка
         else if (ch == '(') {
+
+            if (state != State::WAIT_NUMBER)
+                throw std::invalid_argument("Ожидался оператор");
+
             ops.push(ch);
         }
         //Закрывающая скобка
         else if (ch == ')') {
+            if (state != State::WAIT_OPERATOR)
+                throw std::invalid_argument("Ожидалось число");
             while (!ops.empty() && ops.top() != '(') {
                 calculateTop(nums, ops);
             }
@@ -69,16 +87,22 @@ inline double evaluate(const std::string& expr) {
         }
         //Операторы +, -, *, /
         else if (ch == '+' || ch == '-' || ch == '*' || ch == '/') {
+
+            if (state != State::WAIT_OPERATOR)
+                throw std::invalid_argument("Ожидалось число");
+
             while (!ops.empty() && priority(ops.top()) >= priority(ch)) {
                 calculateTop(nums, ops);
             }
             ops.push(ch);
+            state = State::WAIT_NUMBER;
         }
         else {
             throw std::invalid_argument("Недопустимый символ");
         }
     }
-
+    if (state != State::WAIT_OPERATOR)
+        throw std::invalid_argument("Незавершённое выражение");
     //Досчитываем оставшиеся операции в стеке
     while (!ops.empty()) {
         if (ops.top() == '(') {
